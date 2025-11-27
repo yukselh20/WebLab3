@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:p="http://primefaces.org/ui">
+
+<h:head>
+    <title>Main Application</title>
+    <h:outputStylesheet library="css" name="style.css"/>
+</h:head>
+
+<h:body>
+    <div class="header">
+        <h1>Lab 3: Main Application</h1>
+        <h2>Point Check and Results</h2>
+    </div>
+
+    <h:form id="mainForm">
+        <div class="container">
+
+            <div id="left-panel" class="panel">
+                <h2>Input Parameters</h2>
+
+                <div class="form-group">
+                    <h:outputLabel value="X Coordinate: " style="font-weight:bold"/>
+                    <br/>
+
+                    <h:panelGroup id="xPanel" layout="block">
+
+                        <h:outputLabel id="xValueDisplay" value="#{pointChecker.x}"
+                                       style="font-weight:bold; color: #4682b4; font-size: 1.2em;"/>
+
+                        <h:inputHidden id="xInput" value="#{pointChecker.x}" />
+
+                        <p:slider for="xInput" display="xValueDisplay"
+                                  minValue="-2" maxValue="2" step="1"
+                                  style="width: 200px; margin-top: 10px;">
+                            <p:ajax event="slideEnd" process="xInput" />
+                        </p:slider>
+
+                    </h:panelGroup>
+                </div>
+
+                <div class="form-group">
+                    <h:outputLabel value="Y Coordinate (-3 to 5):" style="font-weight:bold"/>
+                    <br/>
+                    <p:inputText id="yInput" value="#{pointChecker.y}" required="true"
+                                 placeholder="-3 ... 5"
+                                 validator="#{pointChecker.validateY}"
+                                 converterMessage="Y must be a number.">
+
+                        <p:keyFilter mask="num" />
+
+
+                    </p:inputText>
+                    <p:message for="yInput" id="yMsg"/>
+                </div>
+
+                <div class="form-group">
+                    <h:outputLabel for="rInput" value="R (Radius):" style="font-weight:bold"/>
+                    <br/>
+                    <p:spinner id="rInput" value="#{pointChecker.r}"
+                               min="1.0" max="3.0" step="0.5"
+                               validator="#{pointChecker.validateR}" required="true">
+                        <p:ajax event="valueChange" update=":mainForm:rMsg :mainForm:lastPointStatus"
+                                oncomplete="updateRValueAndRedraw()" />
+                    </p:spinner>
+                    <p:message for="rInput" id="rMsg"/>
+                </div>
+
+                <div class="form-buttons">
+                    <p:commandButton value="Check Point"
+                                     action="#{pointChecker.checkPointFromInput}"
+                                     update=":mainForm:resultsTable :mainForm:lastPointStatus :mainForm:rMsg :mainForm:yMsg"
+                                     oncomplete="updateRValueAndRedraw()"/>
+
+                    <p:commandButton value="Clear Form"
+                                     action="#{pointChecker.clearForm}"
+                                     update=":mainForm:xPanel :mainForm:yInput :mainForm:rInput :mainForm:lastPointStatus"
+                                     process="@this"
+                                     oncomplete="updateRValueAndRedraw()"/>
+                </div>
+
+                <div class="form-buttons" style="margin-top: 10px;">
+                    <p:commandButton value="Clear Results"
+                                     action="#{resultManager.clearResults}"
+                                     update=":mainForm:resultsTable :mainForm:lastPointStatus"
+                                     process="@this"
+                                     oncomplete="updateRValueAndRedraw()"/>
+                </div>
+
+                <div class="form-buttons" style="margin-top: 30px;">
+                    <p:commandButton value="Back to Start"
+                                     action="#{navigationController.goToIndex}"
+                                     immediate="true"
+                                     ajax="false"
+                                     styleClass="ui-button-secondary"/>
+            </div>
+            </div>
+
+            <div id="right-panel" class="panel">
+                <h3>Interactive Graph (R = <span id="currentRValue">#{pointChecker.getR()}</span>)</h3>
+
+                <p:panel styleClass="graph-container" style="border:none;">
+                    <canvas id="graphCanvas">
+                        Your browser does not support the canvas element.
+                    </canvas>
+                </p:panel>
+
+                <h:panelGroup id="lastPointStatus" layout="block" style="text-align: center; margin-top: 10px;">
+                    <h:outputText value="Last Check: " rendered="#{pointChecker.lastCheckedPoint != null}" style="font-weight:bold"/>
+                    <h:outputText value="#{pointChecker.lastCheckedPoint.hitStatus}"
+                                  styleClass="#{pointChecker.lastCheckedPoint.hit ? 'hit-point' : 'miss-point'}"
+                                  rendered="#{pointChecker.lastCheckedPoint != null}"/>
+                </h:panelGroup>
+
+                <p:remoteCommand name="sendClickCoords"
+                                 actionListener="#{pointChecker.checkPointFromClick}"
+                                 process="@this rInput"
+                                 update=":mainForm:resultsTable :mainForm:lastPointStatus :mainForm:rMsg"
+                                 oncomplete="updateRValueAndRedraw()"/>
+            </div>
+        </div>
+
+        <div class="container" style="display: block; margin-top: 20px;">
+            <h2 style="text-align: center;">Previous Results</h2>
+            <div class="table-container">
+                <p:dataTable id="resultsTable" var="result" value="#{resultManager.results}"
+                             rows="10" paginator="true" paginatorPosition="bottom"
+                             emptyMessage="No results yet." styleClass="results-table">
+
+
+                    <p:column headerText="X" style="text-align: center;">
+                        <h:outputText value="#{result.x}">
+                            <f:convertNumber pattern="#0.#####"/>
+                        </h:outputText>
+                    </p:column>
+
+                    <p:column headerText="Y" style="text-align: center;">
+                        <h:outputText value="#{result.y}">
+                            <f:convertNumber pattern="#0.#####"/>
+                        </h:outputText>
+                    </p:column>
+
+
+                    <p:column headerText="R" style="text-align: center;">
+                        <h:outputText value="#{result.r}"><f:convertNumber pattern="#0.0"/></h:outputText>
+                    </p:column>
+                    <p:column headerText="Result" style="text-align: center;">
+                        <h:outputText value="#{result.hitStatus}"
+                                      styleClass="#{result.hit ? 'hit-point' : 'miss-point'}"/>
+                    </p:column>
+                    <p:column headerText="Time" style="text-align: center;">
+                        <h:outputText value="#{result.createdAtUtilDate}">
+                            <f:convertDateTime pattern="HH:mm:ss dd-MM-yyyy"/>
+                        </h:outputText>
+                    </p:column>
+                </p:dataTable>
+            </div>
+        </div>
+    </h:form>
+
+    <h:outputScript library="js" name="graph.js" />
+</h:body>
+</html>

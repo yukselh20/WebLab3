@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:p="http://primefaces.org/ui">
+
+<h:head>
+    <title>Start Page</title>
+    <h:outputStylesheet library="css" name="style.css"/>
+</h:head>
+
+<h:body>
+    <div class="header">
+        <h1>Lab 3: Area Check Application</h1>
+        <h:outputText value="Student: [Hamza Yüksel]"/>
+        <br/>
+        <h:outputText value="Group: [P3232]"/>
+        <br/>
+        <h:outputText value="Variant: [83749]"/>
+    </div>
+
+    <div class="container" style="justify-content: center;">
+        <div class="panel" style="text-align: center; max-width: 600px;">
+            <h2>Current Date and Time</h2>
+            <h:panelGroup id="clockPanel">
+                <h:outputText value="#{clockBean.currentDateTime}" style="font-weight: bold; font-size: 1.5em; display: block; margin-bottom: 20px;"/>
+            </h:panelGroup>
+
+            <p:poll interval="10" update="clockPanel" autoStart="true"/>
+
+            <h:form class="form-buttons">
+                <p:commandButton value="Go to Main Application" action="#{navigationController.goToMain}" ajax="false"/>
+            </h:form>
+        </div>
+    </div>
+</h:body>
+</html>
